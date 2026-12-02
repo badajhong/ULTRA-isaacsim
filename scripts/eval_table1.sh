@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: eval_table1.sh CHECKPOINT MOTION_DIRECTORY [NUM_ENVS] [OUTPUT_JSON] [extra arguments...]
-# Distilled and V3 finetune checkpoints are auto-detected; append --eval_policy teacher for a teacher checkpoint.
+# Distilled, V3 finetune, and FlashSAC checkpoints are auto-detected; append --eval_policy teacher for a teacher checkpoint.
 # Default: YAML settings unchanged. Append --eval_randomization none to disable physical/sensing randomization.
 set -euo pipefail
 cd "$(dirname "$0")/.."

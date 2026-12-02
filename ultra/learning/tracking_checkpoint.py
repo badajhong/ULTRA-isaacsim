@@ -39,6 +39,13 @@ def prepare_tracking_evaluation(args):
         return
 
     checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
+    if checkpoint.get('format', '').startswith('ultra_flashsac_finetune_'):
+        if args.eval_policy != 'prior' or args.eval_model != 'auto':
+            raise ValueError('FlashSAC evaluation requires --eval_policy prior and --eval_model auto')
+        args.eval_model = 'flashsac'
+        args.eval_checkpoint_epoch = None
+        print('[tracking evaluation] Model=flashsac; using the saved rollout snapshot.', flush=True)
+        return
     state = checkpoint["model"]
     finetune = any(key.startswith(("a2c_network.rl_finetune_film.",
                                    "a2c_network.critic_value.")) for key in state)

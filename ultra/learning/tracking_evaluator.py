@@ -30,6 +30,12 @@ class TrackingSuccessPlayer(UltraPlayerContinuousDistill):
         self.train_config = train_config
 
     def get_action(self, obs_dict, is_determenistic=False):
+        if getattr(self, 'model_type', None) == 'flashsac':
+            obs = self._preproc_obs(obs_dict['obs'])
+            with torch.no_grad():
+                state = self.flashsac_actor.encode(obs, self.flashsac_snapshot)
+                action, *_ = self.flashsac_actor.decode(state, deterministic=is_determenistic)
+            return action.clamp(-1.0, 1.0)
         if self.eval_policy == 'teacher':
             if self._last_expert is None or 'teacher_obs' not in self._last_expert:
                 raise RuntimeError('Teacher evaluation requires privileged observations')
@@ -60,6 +66,25 @@ class TrackingSuccessPlayer(UltraPlayerContinuousDistill):
             result = self.model(input_dict)
         action = result['mus'] if is_determenistic else result['actions']
         return torch.clamp(action, -1.0, 1.0)
+
+    def restore(self, fn):
+        if self.model_type != 'flashsac':
+            return super().restore(fn)
+        import copy
+        from learning.flashsac_finetune import FlashSACConfig, StudentActor, build_student
+
+        checkpoint = torch.load(fn, map_location='cpu', weights_only=False)
+        config = FlashSACConfig(**checkpoint['config'])
+        metadata = checkpoint['metadata']
+        student = build_student(metadata['network'], metadata['obs_dim'], metadata['action_dim']).to(self.device)
+        self.flashsac_actor = StudentActor(student, checkpoint['metadata']['action_dim'], config).to(self.device)
+        self.flashsac_actor.load_state_dict(checkpoint['actor'], strict=True)
+        self.flashsac_actor.eval()
+        self.flashsac_snapshot = None
+        if config.cycle_mode:
+            self.flashsac_snapshot = copy.deepcopy(student).to(self.device)
+            self.flashsac_snapshot.load_state_dict(checkpoint['snapshot'], strict=True)
+            self.flashsac_snapshot.eval()
 
     def run(self):
         if self.full_clips:
@@ -303,6 +328,7 @@ class TrackingSuccessPlayer(UltraPlayerContinuousDistill):
                              'prior': 'Prior-only deployable student; no teacher-action mixing.',
                              'teacher': 'Privileged teacher using unmasked normalized teacher observations.'}[self.eval_policy]),
             'action_selection': ('teacher mean action' if self.eval_policy == 'teacher'
+                                 else 'deterministic actor with snapshot prior mean' if self.model_type == 'flashsac'
                                  else 'mean action; sampled VAE noise'),
             'checkpoint_epoch': checkpoint_epoch, 'estimated_common_step_counter': curriculum_step,
             'checkpoint_horizon_length': self.horizon_length,
