@@ -188,6 +188,7 @@ smooth_rewards:
 sim:
   substeps: 1
   physx:
+    gpu_max_rigid_patch_count: 2097152  # Headroom for contact patches with 8192 environments.
     num_threads: 8
     solver_type: 1  # TGS is good
     num_position_iterations: 4

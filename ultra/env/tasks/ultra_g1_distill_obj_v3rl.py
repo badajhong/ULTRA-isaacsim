@@ -243,6 +243,8 @@ class UltraDistillObjV3RL(UltraG1Retarget):
         # RL finetuning: split environments - first half distillation, second half RL
         self.prior_mask = torch.zeros(self.num_envs, dtype=torch.bool, device=self.device)
         self.prior_mask[self.num_envs // 4:] = True  # Second half for RL
+        if env_cfg.get("flashsac_all_rl", False):
+            self.prior_mask.fill_(True)
 
         # Goal offset for RL environments (sampled when new goal is generated)
         rl_cfg = cfg.get("env", {}).get("rl_finetune", {})

@@ -1,0 +1,50 @@
+{
+  "repository": "https://github.com/Holiday-Robot/FlashSAC.git",
+  "commit": "87edc9061150ae9e962dd84e6544e27a1554b3ab",
+  "files": {
+    "layer.py": {
+      "upstream_path": "flash_rl/agents/flashSAC/layer.py",
+      "upstream_sha256": "7af7b2954c22a5ae56595b8d3139017e2a44b17dbd63c2f54c4e65dbd17ef7cc",
+      "vendored_sha256": "e44d18b47efc57b349d556951c3a2b16377a53f8d50335be68a186572d98231e",
+      "rewritten_import_lines": [
+        {
+          "line": 7,
+          "upstream": "from flash_rl.agents.utils.distribution import safe_tanh_log_det_jacobian",
+          "vendored": "from .distribution import safe_tanh_log_det_jacobian"
+        }
+      ]
+    },
+    "network.py": {
+      "upstream_path": "flash_rl/agents/flashSAC/network.py",
+      "upstream_sha256": "4068098466f195fac2c7d91e3cb1abe0c4daf42c4d1cd85f3940dca9edfd4c98",
+      "vendored_sha256": "170b4b370e37663b8954958339ec68595e3fae21dd1cc243afc7a02e3ffa2d20",
+      "rewritten_import_lines": [
+        {
+          "line": 6,
+          "upstream": "from flash_rl.agents.flashSAC.layer import (",
+          "vendored": "from .layer import ("
+        }
+      ]
+    },
+    "distribution.py": {
+      "upstream_path": "flash_rl/agents/utils/distribution.py",
+      "upstream_sha256": "30c2987d80238ccc9c59dd6f7a9dd4056ed01773901d3d08a0db8c40f61b76ed",
+      "vendored_sha256": "30c2987d80238ccc9c59dd6f7a9dd4056ed01773901d3d08a0db8c40f61b76ed",
+      "rewritten_import_lines": []
+    },
+    "reward_normalization.py": {
+      "upstream_path": "flash_rl/agents/utils/reward_normalization.py",
+      "upstream_sha256": "b673f5fba40468f6bb183d3cc82daa05111e95407ccb6b73de854f338c7b70b8",
+      "vendored_sha256": "b673f5fba40468f6bb183d3cc82daa05111e95407ccb6b73de854f338c7b70b8",
+      "rewritten_import_lines": []
+    },
+    "scheduler.py": {
+      "upstream_path": "flash_rl/agents/utils/scheduler.py",
+      "upstream_sha256": "b3732509dbe01a01d76b3018d062386287bf7cb669973e2a465192c584030811",
+      "vendored_sha256": "87d33f5069a0ec126baf83a8c3697ee3e92cc6ea785df075fbb1a78487780143",
+      "rewritten_import_lines": [],
+      "local_modifications": "Copied current TEACH checkout (including ramp_cosine_decay_scheduler); differs from the original pinned upstream file beyond import rewrites."
+    }
+  },
+  "adapted_from": "TEACH/active_adaptation/learning/flashsac/flashsac_upstream"
+}

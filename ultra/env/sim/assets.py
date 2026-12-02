@@ -9,10 +9,12 @@
 Converted files are cached under ``ultra/data/assets/usd/`` keyed by a hash of the source file and the options.
 """
 
+import fcntl
 import hashlib
 import json
 import math
 import os
+import tempfile
 
 _CACHE_VERSION = "ultra-usd-v1"
 DEFAULT_CACHE_DIR = os.path.join("ultra", "data", "assets", "usd")
@@ -72,32 +74,39 @@ def prepare_robot_usd(spec, urdf_info, cache_dir=DEFAULT_CACHE_DIR, contact_offs
     out_dir = os.path.abspath(os.path.join(cache_dir, f"{name}_{key}"))
     usd_path = os.path.join(out_dir, f"{name}.usd")
     done_marker = os.path.join(out_dir, ".ultra_ready")
-    if os.path.isfile(usd_path) and os.path.isfile(done_marker):
-        return usd_path
 
-    print(f"[ULTRA][Isaac Sim] converting {urdf_path} -> {usd_path}", flush=True)
     os.makedirs(out_dir, exist_ok=True)
-    drive = UrdfConverterCfg.JointDriveCfg(
-        drive_type="force",
-        target_type="none",
-        gains=UrdfConverterCfg.JointDriveCfg.PDGainsCfg(stiffness=0.0, damping=0.0),
-    )
-    cfg = UrdfConverterCfg(
-        asset_path=urdf_path,
-        usd_dir=out_dir,
-        usd_file_name=f"{name}.usd",
-        force_usd_conversion=True,
-        make_instanceable=False,
-        fix_base=False,
-        merge_fixed_joints=False,
-        self_collision=spec.self_collisions,
-        collider_type="convex_decomposition",
-        joint_drive=drive,
-    )
-    UrdfConverter(cfg)
-    _patch_robot_usd(usd_path, spec, urdf_info, contact_offset, rest_offset)
-    with open(done_marker, "w") as f:
-        json.dump(options, f, indent=1)
+    # The converter writes multiple USD layers in place. Wait for the rank
+    # building this cache entry to finish before reading any of its layers.
+    with open(os.path.join(out_dir, ".ultra_lock"), "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if os.path.isfile(usd_path) and os.path.isfile(done_marker):
+            return usd_path
+        if os.path.isfile(done_marker):
+            os.unlink(done_marker)
+
+        print(f"[ULTRA][Isaac Sim] converting {urdf_path} -> {usd_path}", flush=True)
+        drive = UrdfConverterCfg.JointDriveCfg(
+            drive_type="force",
+            target_type="none",
+            gains=UrdfConverterCfg.JointDriveCfg.PDGainsCfg(stiffness=0.0, damping=0.0),
+        )
+        cfg = UrdfConverterCfg(
+            asset_path=urdf_path,
+            usd_dir=out_dir,
+            usd_file_name=f"{name}.usd",
+            force_usd_conversion=True,
+            make_instanceable=False,
+            fix_base=False,
+            merge_fixed_joints=False,
+            self_collision=spec.self_collisions,
+            collider_type="convex_decomposition",
+            joint_drive=drive,
+        )
+        UrdfConverter(cfg)
+        _patch_robot_usd(usd_path, spec, urdf_info, contact_offset, rest_offset)
+        with open(done_marker, "w") as f:
+            json.dump(options, f, indent=1)
     return usd_path
 
 
@@ -178,7 +187,11 @@ def prepare_object_usd(spec, type_index, cache_dir=DEFAULT_CACHE_DIR):
     if os.path.isfile(usd_path):
         return usd_path
     os.makedirs(out_dir, exist_ok=True)
-    _write_object_usd(usd_path, mesh_path, spec, type_index)
+    # Publish the single-layer asset only after it is fully written.
+    with tempfile.TemporaryDirectory(dir=out_dir) as staging_dir:
+        staging_path = os.path.join(staging_dir, os.path.basename(usd_path))
+        _write_object_usd(staging_path, mesh_path, spec, type_index)
+        os.replace(staging_path, usd_path)
     return usd_path
 
 

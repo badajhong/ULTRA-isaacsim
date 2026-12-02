@@ -1226,8 +1226,10 @@ class UltraBuilder(network_builder.A2CBuilder):
 
         def _trunk(self, input_dict):
             z = input_dict["vae_latent"]
-            obs = input_dict["obs"]
-            split = self._split_modalities(obs)
+            obs = input_dict.get("obs")
+            split = input_dict.get("decoder_inputs")
+            if split is None:
+                split = self._split_modalities(obs)
             body_obs = split["body"]
             actor_inputs = [body_obs]
             if self.sphere_task_prior:
@@ -1247,8 +1249,8 @@ class UltraBuilder(network_builder.A2CBuilder):
 
             if self.local_goal_skip is not None and split["local_goal"] is not None:
                 local_goal = split["local_goal"]
-                mask_scale = None
-                if split.get("mask") is not None:
+                mask_scale = input_dict.get("local_goal_keep")
+                if mask_scale is None and split.get("mask") is not None:
                     mask_segments = self._split_mask_segments(split["mask"])
                     mask = mask_segments.get("local_goal")
                     if mask is not None and mask.numel() > 0:

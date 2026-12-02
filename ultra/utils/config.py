@@ -216,7 +216,7 @@ def parse_arguments(description="ULTRA", custom_parameters=()):
     return args
 
 
-def get_args(benchmark=False):
+def get_args(benchmark=False, extra_parameters=()):
     custom_parameters = [
         {"name": "--test", "action": "store_true", "default": False,
             "help": "Run trained policy, no training"},
@@ -315,7 +315,7 @@ def get_args(benchmark=False):
     # parse arguments
     args = parse_arguments(
         description="RL Policy",
-        custom_parameters=custom_parameters)
+        custom_parameters=[*custom_parameters, *extra_parameters])
 
     # allignment with examples
     args.device_id = args.compute_device_id

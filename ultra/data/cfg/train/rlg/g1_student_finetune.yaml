@@ -111,7 +111,7 @@ params:
     aux_loss_coef: 1.
     disable_critic: False
     two_stage_gradients: False
-    find_unused_parameters: False
+    find_unused_parameters: True
     debug_unused_params: False
     enable_eps_greedy: False
     allow_critic_mismatch: True
